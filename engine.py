@@ -165,7 +165,7 @@ class Game:
         self.mana, self.max_mana = 50, 50
         self.time = 600.0 
         self.ambient_light = 255
-        self.sky_keyframes = {0: (5, 5, 15), 400: (10, 10, 30), 600: (255, 120, 70), 800: (135, 206, 235), 1200: (100, 180, 255), 1600: (135, 206, 235), 1800: (200, 60, 30), 2000: (20, 15, 40), 2[...]
+        self.sky_keyframes = {0: (5, 5, 15), 400: (10, 10, 30), 600: (255, 120, 70), 800: (135, 206, 235), 1200: (100, 180, 255), 1600: (135, 206, 235), 1800: (200, 60, 30), 2000: (20, 15, 40), 2400: (5, 5, 15)}
         
         self.in_combat = False
         self.game_over = False
@@ -298,7 +298,7 @@ class Game:
             for _ in range(100):
                 rx, ry = random.randint(1, w-2), random.randint(1, h-2)
                 if map_data[ry][rx] == TileType.EMPTY.value:
-                    enemy_list.append({'x': rx * TILE_SIZE + TILE_SIZE//2, 'y': ry * TILE_SIZE + TILE_SIZE//2, 'hp': 100, 'max_hp': 100, 'speed': 2.0, 'dmg': 10, 'cooldown': 0, 'tex': self.enemy_[...]
+                    enemy_list.append({'x': rx * TILE_SIZE + TILE_SIZE//2, 'y': ry * TILE_SIZE + TILE_SIZE//2, 'hp': 100, 'max_hp': 100, 'speed': 2.0, 'dmg': 10, 'cooldown': 0, 'tex': self.enemy_sprite})
                     break
         return enemy_list
 
@@ -362,11 +362,11 @@ class Game:
             for x in range(len(self.map[y])):
                 val = self.map[y][x]
                 if val == TileType.DOOR.value:
-                    self.doors.append({"x": x * TILE_SIZE + TILE_SIZE // 2, "y": y * TILE_SIZE + TILE_SIZE // 2, "name": "Brass Door", "key_required": "Brass Key", "gx": x, "gy": y, "is_stairs": [...]
+                    self.doors.append({"x": x * TILE_SIZE + TILE_SIZE // 2, "y": y * TILE_SIZE + TILE_SIZE // 2, "name": "Brass Door", "key_required": "Brass Key", "gx": x, "gy": y, "is_stairs": False})
                 elif val == TileType.DOOR_SILVER.value:
-                    self.doors.append({"x": x * TILE_SIZE + TILE_SIZE // 2, "y": y * TILE_SIZE + TILE_SIZE // 2, "name": "Silver Door", "key_required": "Silver Key", "gx": x, "gy": y, "is_stairs"[...]
+                    self.doors.append({"x": x * TILE_SIZE + TILE_SIZE // 2, "y": y * TILE_SIZE + TILE_SIZE // 2, "name": "Silver Door", "key_required": "Silver Key", "gx": x, "gy": y, "is_stairs": False})
                 elif val == TileType.DOOR_GOLD.value:
-                    self.doors.append({"x": x * TILE_SIZE + TILE_SIZE // 2, "y": y * TILE_SIZE + TILE_SIZE // 2, "name": "Gold Door", "key_required": "Gold Key", "gx": x, "gy": y, "is_stairs": Fa[...]
+                    self.doors.append({"x": x * TILE_SIZE + TILE_SIZE // 2, "y": y * TILE_SIZE + TILE_SIZE // 2, "name": "Gold Door", "key_required": "Gold Key", "gx": x, "gy": y, "is_stairs": False})
                 elif val == TileType.STAIRS.value:
                     req_key = "Rusty Key 2" if self.in_interior else "Rusty Key"
                     self.doors.append({
@@ -811,7 +811,7 @@ class Game:
 
         gx, gy = int(self.player_x // TILE_SIZE), int(self.player_y // TILE_SIZE)
         if 0 <= gy < len(self.map) and 0 <= gx < len(self.map[0]):
-            if self.map[gy][gx] in [1, 2, 3, TileType.FORCE_FIELD.value]: self.player_x, self.player_y = self.player_x - math.cos(self.player_angle) * PLAYER_SPEED, self.player_y - math.sin(self.[...]
+            if self.map[gy][gx] in [1, 2, 3, TileType.FORCE_FIELD.value]: self.player_x, self.player_y = self.player_x - math.cos(self.player_angle) * PLAYER_SPEED, self.player_y - math.sin(self.player_angle) * PLAYER_SPEED
 
         self.time += 1.0 / FPS
         if self.time >= 2400: self.time = 0
@@ -822,8 +822,8 @@ class Game:
         for item in self.world_items[:]:
             dist = math.hypot(self.player_x - item['x'], self.player_y - item['y'])
             if dist < 50:
-                item_name = {TileType.ITEM_DAGGER.value: "Sword", TileType.ITEM_KEY.value: "Brass Key", TileType.ITEM_KEY_SILVER.value: "Silver Key", TileType.ITEM_KEY_GOLD.value: "Gold Key", Til[...]
-                item_type = "weapon" if item['id'] == TileType.ITEM_DAGGER.value else "potion" if item['id'] in [TileType.ITEM_HEALTH_POTION.value, TileType.ITEM_FOOD.value] else "key" if item['i[...]
+                item_name = {TileType.ITEM_DAGGER.value: "Sword", TileType.ITEM_KEY.value: "Brass Key", TileType.ITEM_KEY_SILVER.value: "Silver Key", TileType.ITEM_KEY_GOLD.value: "Gold Key", TileType.ITEM_KEY_DUNGEON.value: "Rusty Dungeon Key", TileType.ITEM_HEALTH_POTION.value: "Health Potion", TileType.ITEM_FOOD.value: "Mana Potion", TileType.ITEM_ARTIFACT.value: "Mystic Artifact", TileType.ITEM_UNLIT_TORCH.value: "Unlit Torch", TileType.ITEM_STAFF.value: "Mystic Staff", TileType.ITEM_KEY_RUSTY_2.value: "Rusty Key"}.get(item['id'], "Item")
+                item_type = "weapon" if item['id'] == TileType.ITEM_DAGGER.value else "potion" if item['id'] in [TileType.ITEM_HEALTH_POTION.value, TileType.ITEM_FOOD.value] else "key" if item['id'] in [TileType.ITEM_KEY.value, TileType.ITEM_KEY_SILVER.value, TileType.ITEM_KEY_GOLD.value, TileType.ITEM_KEY_DUNGEON.value, TileType.ITEM_KEY_RUSTY_2.value] else "artifact"
                 health_bonus = 50 if item['id'] == TileType.ITEM_HEALTH_POTION.value else 30 if item['id'] == TileType.ITEM_FOOD.value else 0
                 mana_bonus = 30 if item['id'] == TileType.ITEM_STAFF.value else 0
                 self.inventory.add_item(item_name, 1, item_type, f"Found a {item_name}!", health=health_bonus, mana=mana_bonus)
@@ -973,7 +973,7 @@ class Game:
                     self.screen.blit(col_s, (ray * (WIDTH / NUM_RAYS), ground_top))
                     break
 
-        # --- WALL RENDERING (unchanged) ---
+        # --- WALL RENDERING ---
         for ray in range(NUM_RAYS):
             angle = self.player_angle - FOV / 2 + (ray / NUM_RAYS) * FOV
             cos_a, sin_a = math.cos(angle), math.sin(angle)
@@ -993,7 +993,7 @@ class Game:
                 if val != TileType.EMPTY.value:
                     self.depth_buffer[ray] = dist
                     
-                    if val in [TileType.WALL_BRICK.value, TileType.WALL_STONE.value, TileType.WALL_WOOD.value, TileType.WALL_BRICK_CRACKED.value, TileType.WALL_STONE_CRACKED.value, TileType.WALL_[...]
+                    if val in [TileType.WALL_BRICK.value, TileType.WALL_STONE.value, TileType.WALL_WOOD.value, TileType.WALL_BRICK_CRACKED.value, TileType.WALL_STONE_CRACKED.value, TileType.WALL_WOOD_CRACKED.value]:
                         wall_tex = self.wall_textures.get(val)
                         if wall_tex:
                             offset = int((check_x if abs(cos_a) > abs(sin_a) else check_y) % TILE_SIZE)
@@ -1027,7 +1027,7 @@ class Game:
                 screen_y = HEIGHT // 2 - int(TILE_SIZE * 1000 / (item_dist + PARTICLE_EPSILON)) // 2
                 size = int(TILE_SIZE * 1000 / (item_dist + PARTICLE_EPSILON))
                 
-                sprite_map = {TileType.ITEM_DAGGER.value: self.drop_sword_sprite, TileType.ITEM_KEY.value: self.drop_key_sprite, TileType.ITEM_KEY_SILVER.value: self.drop_key_silver_sprite, Tile[...]
+                sprite_map = {TileType.ITEM_DAGGER.value: self.drop_sword_sprite, TileType.ITEM_KEY.value: self.drop_key_sprite, TileType.ITEM_KEY_SILVER.value: self.drop_key_silver_sprite, TileType.ITEM_KEY_GOLD.value: self.drop_key_gold_sprite, TileType.ITEM_KEY_DUNGEON.value: self.drop_key_sprite, TileType.ITEM_HEALTH_POTION.value: self.drop_health_sprite, TileType.ITEM_FOOD.value: self.drop_food_sprite, TileType.ITEM_ARTIFACT.value: self.drop_artifact_sprite, TileType.ITEM_UNLIT_TORCH.value: self.torch_sprite, TileType.ITEM_KEY_RUSTY_2.value: self.drop_key_rusty_2_sprite}
                 sprite = sprite_map.get(item['id'])
                 if sprite: self.screen.blit(pygame.transform.scale(sprite, (size, size)), (int(screen_x - size//2), int(screen_y)))
         
@@ -1099,7 +1099,6 @@ class Game:
             if not self.update(): break
             self.draw()
             self.clock.tick(FPS)
-        # FIXED: Removed pygame.quit() so the game safely returns to the main menu when exiting!
 
 if __name__ == "__main__":
     game = Game()

@@ -397,6 +397,7 @@ class Game:
                                     
                         tex_name = data.get('floor_texture', 'GRASS')
                         self.floor_texture_type = FloorTextureType[tex_name] if tex_name in FloorTextureType.__members__ else FloorTextureType.GRASS
+                        self.floor_tex = self.floor_textures.get(self.floor_texture_type.name, self.floor_textures[FloorTextureType.GRASS.name])
                         return self.extract_items(raw_map)
         except: pass
         empty_map = [[TileType.EMPTY.value for _ in range(MAP_SIZE)] for _ in range(MAP_SIZE)]
@@ -412,6 +413,10 @@ class Game:
             
             self.map = self.generate_dungeon_layout()
             self.map, self.world_items = self.extract_items(self.map)
+            
+            # Reset to DIRT floor for dungeons
+            self.floor_texture_type = FloorTextureType.DIRT
+            self.floor_tex = self.floor_textures[FloorTextureType.DIRT.name]
             
             num_enemies = min(20, 6 + self.map_level * 2)
             self.enemies = self.spawn_enemies(self.map, num_enemies)
@@ -486,7 +491,15 @@ class Game:
                     data = json.load(f)
                     if 'map' in data:
                         tex_name = data.get('floor_texture', 'DIRT')
-                        self.floor_texture_type = FloorTextureType[tex_name] if tex_name in FloorTextureType.__members__ else FloorTextureType.DIRT
+                        # Convert floor texture string to enum
+                        if tex_name in FloorTextureType.__members__:
+                            self.floor_texture_type = FloorTextureType[tex_name]
+                        else:
+                            self.floor_texture_type = FloorTextureType.DIRT
+                        
+                        # Update the actual floor texture
+                        self.floor_tex = self.floor_textures.get(self.floor_texture_type.name, self.floor_textures[FloorTextureType.DIRT.name])
+                        
                         raw_map = self.pad_map(data.get('map'))
 
                         for y in range(len(raw_map)):
@@ -496,7 +509,9 @@ class Game:
                                     raw_map[y][x] = TileType.EMPTY.value 
 
                         return self.extract_items(raw_map)
-        except: pass
+        except Exception as e:
+            print(f"Error loading map: {e}")
+        
         return self.extract_items(self.generate_dungeon_layout())
 
     def build_lightmap(self):

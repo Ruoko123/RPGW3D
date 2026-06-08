@@ -298,7 +298,7 @@ class Game:
             for _ in range(100):
                 rx, ry = random.randint(1, w-2), random.randint(1, h-2)
                 if map_data[ry][rx] == TileType.EMPTY.value:
-                    enemy_list.append({'x': rx * TILE_SIZE + TILE_SIZE//2, 'y': ry * TILE_SIZE + TILE_SIZE//2, 'hp': 100, 'max_hp': 100, 'speed': 2.0, 'dmg': 10, 'cooldown': 0, 'tex': self.enemy_sprite})
+                    enemy_list.append({'x': rx * TILE_SIZE + TILE_SIZE//2, 'y': ry * TILE_SIZE + TILE_SIZE//2, 'hp': 100, 'max_hp': 100, 'speed': 2.0, 'dmg': 10, 'cooldown': 0, 'tex': self.enemy_sprite, 'ref': f"enemy_{len(enemy_list)}"})
                     break
         return enemy_list
 
@@ -485,7 +485,8 @@ class Game:
                 with open(MAP_DATA_FILE, 'r') as f:
                     data = json.load(f)
                     if 'map' in data:
-                        self.floor_texture_type = FloorTextureType[data.get('floor_texture', 'DIRT')]
+                        tex_name = data.get('floor_texture', 'DIRT')
+                        self.floor_texture_type = FloorTextureType[tex_name] if tex_name in FloorTextureType.__members__ else FloorTextureType.DIRT
                         raw_map = self.pad_map(data.get('map'))
 
                         for y in range(len(raw_map)):

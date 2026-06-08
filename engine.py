@@ -317,7 +317,6 @@ class Game:
 
     def load_sprite_image(self, path, scale=True, size=(TILE_SIZE, TILE_SIZE), fallback="tree"):
         try:
-            # FIXED: Removed .set_colorkey() so PNG transparency renders correctly without black dirt
             img = pygame.image.load(path).convert_alpha()
             if scale: return pygame.transform.scale(img, size)
             else: return img
@@ -822,10 +821,36 @@ class Game:
         for item in self.world_items[:]:
             dist = math.hypot(self.player_x - item['x'], self.player_y - item['y'])
             if dist < 50:
-                item_name = {TileType.ITEM_DAGGER.value: "Sword", TileType.ITEM_KEY.value: "Brass Key", TileType.ITEM_KEY_SILVER.value: "Silver Key", TileType.ITEM_KEY_GOLD.value: "Gold Key", TileType.ITEM_KEY_DUNGEON.value: "Rusty Dungeon Key", TileType.ITEM_HEALTH_POTION.value: "Health Potion", TileType.ITEM_FOOD.value: "Mana Potion", TileType.ITEM_ARTIFACT.value: "Mystic Artifact", TileType.ITEM_UNLIT_TORCH.value: "Unlit Torch", TileType.ITEM_STAFF.value: "Mystic Staff", TileType.ITEM_KEY_RUSTY_2.value: "Rusty Key"}.get(item['id'], "Item")
-                item_type = "weapon" if item['id'] == TileType.ITEM_DAGGER.value else "potion" if item['id'] in [TileType.ITEM_HEALTH_POTION.value, TileType.ITEM_FOOD.value] else "key" if item['id'] in [TileType.ITEM_KEY.value, TileType.ITEM_KEY_SILVER.value, TileType.ITEM_KEY_GOLD.value, TileType.ITEM_KEY_DUNGEON.value, TileType.ITEM_KEY_RUSTY_2.value] else "artifact"
+                # Item name mapping
+                item_names = {
+                    TileType.ITEM_DAGGER.value: "Sword",
+                    TileType.ITEM_KEY.value: "Brass Key",
+                    TileType.ITEM_KEY_SILVER.value: "Silver Key",
+                    TileType.ITEM_KEY_GOLD.value: "Gold Key",
+                    TileType.ITEM_KEY_DUNGEON.value: "Rusty Dungeon Key",
+                    TileType.ITEM_HEALTH_POTION.value: "Health Potion",
+                    TileType.ITEM_FOOD.value: "Mana Potion",
+                    TileType.ITEM_ARTIFACT.value: "Mystic Artifact",
+                    TileType.ITEM_UNLIT_TORCH.value: "Unlit Torch",
+                    TileType.ITEM_STAFF.value: "Mystic Staff",
+                    TileType.ITEM_KEY_RUSTY_2.value: "Rusty Key"
+                }
+                item_name = item_names.get(item['id'], "Item")
+                
+                # Item type classification
+                if item['id'] == TileType.ITEM_DAGGER.value:
+                    item_type = "weapon"
+                elif item['id'] in [TileType.ITEM_HEALTH_POTION.value, TileType.ITEM_FOOD.value]:
+                    item_type = "potion"
+                elif item['id'] in [TileType.ITEM_KEY.value, TileType.ITEM_KEY_SILVER.value, TileType.ITEM_KEY_GOLD.value, TileType.ITEM_KEY_DUNGEON.value, TileType.ITEM_KEY_RUSTY_2.value]:
+                    item_type = "key"
+                else:
+                    item_type = "artifact"
+                
+                # Bonuses
                 health_bonus = 50 if item['id'] == TileType.ITEM_HEALTH_POTION.value else 30 if item['id'] == TileType.ITEM_FOOD.value else 0
                 mana_bonus = 30 if item['id'] == TileType.ITEM_STAFF.value else 0
+                
                 self.inventory.add_item(item_name, 1, item_type, f"Found a {item_name}!", health=health_bonus, mana=mana_bonus)
                 if self.sfx.get("pickup"): self.sfx["pickup"].play()
                 self.world_items.remove(item)
@@ -864,7 +889,6 @@ class Game:
                 dist = math.hypot(self.player_x - proj['x'], self.player_y - proj['y'])
                 if dist < 30: self.health -= proj['dmg']; self.projectiles.remove(proj)
 
-        # FIXED: Fixed the game over crash logic so it only triggers when actually game over!
         if self.game_over: 
             self.game_over_timer -= 1
             if self.game_over_timer <= 0: 
@@ -935,13 +959,11 @@ class Game:
         self.ambient_light = self.get_smooth_ambient_light()
         self.global_flicker = 0.8 + 0.2 * math.sin(self.time / 50.0)
         
-        # --- FIXED GROUND RENDERING ---
-        # Draw ground below the horizon using raycasting for proper perspective
+        # Draw ground
         for ray in range(NUM_RAYS):
             angle = self.player_angle - FOV / 2 + (ray / NUM_RAYS) * FOV
             cos_a, sin_a = math.cos(angle), math.sin(angle)
             
-            # Cast ray downward (for ground) from middle of screen
             for dist in range(1, MAX_DEPTH):
                 check_x = self.player_x + cos_a * dist
                 check_y = self.player_y + sin_a * dist
@@ -949,31 +971,25 @@ class Game:
                 gx = int(check_x // TILE_SIZE)
                 gy = int(check_y // TILE_SIZE)
                 
-                # Get the floor tile at this location
                 if 0 <= gy < len(self.map) and 0 <= gx < len(self.map[0]):
-                    # All ground is rendered (whether wall or empty)
                     self.floor_tex = self.floor_textures.get(self.floor_texture_type.name, self.floor_textures[FloorTextureType.DIRT.name])
-                    
-                    # Get floor texture with proper offset
                     offset = int((check_x if abs(cos_a) > abs(sin_a) else check_y) % TILE_SIZE)
                     floor_slice = self.floor_tex.subsurface((offset, 0, 1, TILE_SIZE))
                     
                     cell_light = self.lightmap[gy][gx] if (0 <= gy < len(self.lightmap) and 0 <= gx < len(self.lightmap[0])) else 0
                     total_light = min(255, self.ambient_light + cell_light) * self.global_flicker
                     
-                    # Scale floor slice vertically for perspective
-                    fh = max(1, int(WALL_HEIGHT_MULTIPLIER / (dist + PARTICLE_EPSILON) * 0.7))  # 70% of wall height
+                    fh = max(1, int(WALL_HEIGHT_MULTIPLIER / (dist + PARTICLE_EPSILON) * 0.7))
                     
                     col_s = pygame.transform.scale(floor_slice, (int(WIDTH/NUM_RAYS)+1, fh))
                     m = max(0, min(255, total_light)) / 255.0
                     col_s.fill((int(m*255), int(m*255), int(m*255)), special_flags=pygame.BLEND_RGB_MULT)
                     
-                    # Draw ground below horizon
                     ground_top = (HEIGHT // 2) + (fh // 2)
                     self.screen.blit(col_s, (ray * (WIDTH / NUM_RAYS), ground_top))
                     break
 
-        # --- WALL RENDERING ---
+        # Draw walls
         for ray in range(NUM_RAYS):
             angle = self.player_angle - FOV / 2 + (ray / NUM_RAYS) * FOV
             cos_a, sin_a = math.cos(angle), math.sin(angle)
@@ -1027,7 +1043,18 @@ class Game:
                 screen_y = HEIGHT // 2 - int(TILE_SIZE * 1000 / (item_dist + PARTICLE_EPSILON)) // 2
                 size = int(TILE_SIZE * 1000 / (item_dist + PARTICLE_EPSILON))
                 
-                sprite_map = {TileType.ITEM_DAGGER.value: self.drop_sword_sprite, TileType.ITEM_KEY.value: self.drop_key_sprite, TileType.ITEM_KEY_SILVER.value: self.drop_key_silver_sprite, TileType.ITEM_KEY_GOLD.value: self.drop_key_gold_sprite, TileType.ITEM_KEY_DUNGEON.value: self.drop_key_sprite, TileType.ITEM_HEALTH_POTION.value: self.drop_health_sprite, TileType.ITEM_FOOD.value: self.drop_food_sprite, TileType.ITEM_ARTIFACT.value: self.drop_artifact_sprite, TileType.ITEM_UNLIT_TORCH.value: self.torch_sprite, TileType.ITEM_KEY_RUSTY_2.value: self.drop_key_rusty_2_sprite}
+                sprite_map = {
+                    TileType.ITEM_DAGGER.value: self.drop_sword_sprite,
+                    TileType.ITEM_KEY.value: self.drop_key_sprite,
+                    TileType.ITEM_KEY_SILVER.value: self.drop_key_silver_sprite,
+                    TileType.ITEM_KEY_GOLD.value: self.drop_key_gold_sprite,
+                    TileType.ITEM_KEY_DUNGEON.value: self.drop_key_sprite,
+                    TileType.ITEM_HEALTH_POTION.value: self.drop_health_sprite,
+                    TileType.ITEM_FOOD.value: self.drop_food_sprite,
+                    TileType.ITEM_ARTIFACT.value: self.drop_artifact_sprite,
+                    TileType.ITEM_UNLIT_TORCH.value: self.torch_sprite,
+                    TileType.ITEM_KEY_RUSTY_2.value: self.drop_key_rusty_2_sprite
+                }
                 sprite = sprite_map.get(item['id'])
                 if sprite: self.screen.blit(pygame.transform.scale(sprite, (size, size)), (int(screen_x - size//2), int(screen_y)))
         
